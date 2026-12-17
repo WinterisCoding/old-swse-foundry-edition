@@ -1075,7 +1075,9 @@ export class SWSEActorSheet extends ActorSheet {
             const containerId = $(targetItemContainer).data("containerId");
             let itemId = data.itemId;
             let item = this.object.items.get(itemId);
-            const isWeaponSystem = (item?.system.subtype || "").toLowerCase() === "weapon systems";
+            //weapon modifiers (Battery, Double, Quad, Point-Defense...) are installed alongside the weapons they modify
+            const isWeaponModifier = !!item?.isWeaponModifier;
+            const isWeaponSystem = !isWeaponModifier && (item?.system.subtype || "").toLowerCase() === "weapon systems";
 
             //This type does not allow weapon systems
             let equipTypes = ["equipped", "installed"];
@@ -1089,6 +1091,10 @@ export class SWSEActorSheet extends ActorSheet {
             if (unequipTypes.includes(containerId)) {
                 await this.object.unequipItem(itemId, ev);
             } else if (containerId === "new-gunner") {
+                if (isWeaponModifier) {
+                    this.weaponModifierNeedsWeaponDialog(item);
+                    return;
+                }
                 if (!isWeaponSystem) {
                     this.onlyAllowsWeaponsDialog();
                     return;
@@ -1105,13 +1111,21 @@ export class SWSEActorSheet extends ActorSheet {
                 await this.object.equipItem(itemId, equipType, {event: ev, offerOverride: true});
 
             } else if (equipTypes.includes(containerId)) {
-                if (isWeaponSystem) {
+                if (isWeaponSystem || isWeaponModifier) {
                     this.onlyAllowsWeaponsDialog(false);
                 } else {
                     await this.object.equipItem(itemId, containerId, {event: ev});
                 }
             } else if (weaponSystemOnlyTypes.includes(containerId)) {
-                if (isWeaponSystem) {
+                if (isWeaponModifier) {
+                    const hasWeapon = this.object.emplacementItems.find(emplaced => emplaced.system.equipped === containerId && !emplaced.isWeaponModifier);
+                    if (!hasWeapon) {
+                        this.weaponModifierNeedsWeaponDialog(item);
+                        return;
+                    }
+                    //a modifier's prerequisites describe the weapon it modifies, not the vehicle
+                    await this.object.equipItem(itemId, containerId, {event: ev, skipPrerequisite: true});
+                } else if (isWeaponSystem) {
                     await this.object.equipItem(itemId, containerId, {event: ev, offerOverride: true});
                 } else {
                     this.onlyAllowsWeaponsDialog();
@@ -1693,6 +1707,22 @@ export class SWSEActorSheet extends ActorSheet {
 
     _onActivateItem(ev) {
 
+    }
+
+    weaponModifierNeedsWeaponDialog(item) {
+        if (this.object.suppressDialog) {
+            return;
+        }
+        new Dialog({
+            title: "Add a Weapon First",
+            content: `${item.name} modifies the weapons in an emplacement. Add a weapon system to the emplacement first, then drop ${item.name} into the same emplacement.`,
+            buttons: {
+                ok: {
+                    icon: '<i class="fas fa-check"></i>',
+                    label: 'Ok'
+                }
+            }
+        }).render(true);
     }
 
     onlyAllowsWeaponsDialog(weaponOnly = true) {

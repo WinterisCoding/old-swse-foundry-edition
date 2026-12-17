@@ -1081,7 +1081,17 @@ export class SWSEActor extends Actor {
 
     get templates() {
         return this.getCached("templates", () => {
-            return this.itemTypes['template'].filter(item => !item.system.hasItemOwner);
+            return this.itemTypes['template'].filter(item => !item.system.hasItemOwner && !item.system.equipped);
+        })
+    }
+
+    /**
+     * items that can be placed in the vehicle's system and emplacement lists: vehicle systems, plus templates that modify weapons
+     * @return {SWSEItem[]}
+     */
+    get emplacementItems() {
+        return this.getCached("emplacementItems", () => {
+            return [...this.itemTypes['vehicleSystem'], ...this.itemTypes['template'].filter(item => item.isWeaponModifier)];
         })
     }
 
@@ -1093,13 +1103,13 @@ export class SWSEActor extends Actor {
 
     get pilotInstalled() {
         return this.getCached("pilotInstalled", () => {
-            return this.itemTypes['vehicleSystem'].filter(item => item.system.equipped === 'pilotInstalled');
+            return this.emplacementItems.filter(item => item.system.equipped === 'pilotInstalled');
         })
     }
 
     get gunnerPositions() {
         return this.getCached("gunnerPositions", () => {
-            let items = this.itemTypes['vehicleSystem'];
+            let items = this.emplacementItems;
             let positions = items.filter(item => !!item.system.equipped)
                 .map(item => item.system.equipped)
                 .filter(unique)
@@ -2651,7 +2661,8 @@ export class SWSEActor extends Actor {
 
     getItemsFromRelationships() {
         if (['vehicle', 'npc-vehicle'].includes(this.type)) {
-            return this.items.filter(item => item.type === "vehicleSystem" && item.system.subtype && item.system.subtype.toLowerCase() === 'weapon systems' && !!item.system.equipped)
+            //weapon modifiers (Battery, Double...) change the weapons in their emplacement instead of attacking on their own
+            return this.items.filter(item => item.type === "vehicleSystem" && item.system.subtype && item.system.subtype.toLowerCase() === 'weapon systems' && !!item.system.equipped && !item.isWeaponModifier)
         }
         if (['character', 'npc'].includes(this.type)) {
             let availableItems = []

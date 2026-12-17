@@ -5,7 +5,7 @@ import {
     toNumber,
     unique
 } from "../common/util.mjs";
-import {sizeArray, uniqueKey} from "../common/constants.mjs";
+import {sizeArray, uniqueKey, WEAPON_MODIFIER_NAMES} from "../common/constants.mjs";
 import {getInheritableAttribute} from "../attribute-helper.mjs";
 import {changeSize} from "../actor/size.mjs";
 import {SimpleCache} from "../common/simple-cache.mjs";
@@ -909,9 +909,42 @@ export class SWSEItem extends Item {
     }
 
     handleLegacyData(){
-        if((!this.system.changes || this.system.changes.length === 0) && this.system.attributes && this.system.attributes.length > 0){
-             this.system.changes = this.system.attributes;
+        //legacy attributes are stored as an object keyed by index, not an array
+        const attributes = Object.values(this.system.attributes || {}).filter(attribute => !!attribute?.key);
+        if((!this.system.changes || this.system.changes.length === 0) && attributes.length > 0){
+             this.system.changes = attributes;
         }
+    }
+
+    /**
+     * this item's changes, falling back to the legacy attributes field when it has no changes
+     * @return {[]}
+     */
+    get changesIncludingLegacy() {
+        const changes = (this.system.changes || []).filter(change => !!change?.key);
+        if (changes.length > 0) {
+            return changes;
+        }
+        return Object.values(this.system.attributes || {}).filter(attribute => !!attribute?.key);
+    }
+
+    /**
+     * a vehicle weapon modifier (ex. Battery, Double, Quad, Point-Defense) changes the weapons it is installed with
+     * instead of being a weapon of its own
+     * @return {boolean}
+     */
+    get isWeaponModifier() {
+        if (this.type !== "vehicleSystem" && this.type !== "template") {
+            return false;
+        }
+        const itemMod = this.changesIncludingLegacy.find(change => change.key === "itemMod");
+        if (itemMod && (itemMod.value === true || `${itemMod.value}`.toLowerCase() === "true")) {
+            return true;
+        }
+        if (this.type === "template" && (this.system.subtype || "").toLowerCase() === "weapon systems") {
+            return true;
+        }
+        return WEAPON_MODIFIER_NAMES.includes((this.name || "").toLowerCase().trim());
     }
     async handleDroppedItem(droppedItem, options = {}) {
         if(droppedItem.effectUuid && droppedItem.targetEffectUuid){

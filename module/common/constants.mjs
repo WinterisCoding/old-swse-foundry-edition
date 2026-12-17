@@ -871,6 +871,11 @@ export const crewSlotResolution = {
     'Engineer': (crew) => (crew > 2) ? 1 : 0,
 };
 export const vehicleActorTypes = ["vehicle", "npc-vehicle"];
+
+/**
+ * vehicle weapon modifiers that are known by name. items with an itemMod change are modifiers too.
+ */
+export const WEAPON_MODIFIER_NAMES = ["battery", "double", "quad", "twin", "point-defense", "point defense", "cannon, double", "cannon, quad"];
 export const characterActorTypes = ["character", "npc"];
 
 export const crewQuality = {

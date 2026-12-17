@@ -36,7 +36,7 @@ import {
 } from "../../common/util.mjs";
 import {SWSERollWrapper} from "../../common/roll.mjs";
 import {SimpleCache} from "../../common/simple-cache.mjs";
-import {weaponGroup} from "../../common/constants.mjs";
+import {vehicleActorTypes, weaponGroup, WEAPON_MODIFIER_NAMES} from "../../common/constants.mjs";
 import {SWSE} from "../../common/config.mjs";
 import {RollModifier, RollModifierChoice} from "../../common/roll-modifier.mjs";
 import SWSETemplate from "../../template/SWSETemplate.mjs";
@@ -349,6 +349,51 @@ export class Attack {
         return modifiers.join(" ");
     }
 
+    /**
+     * weapon modifiers (Battery, Double, Quad, Point-Defense...) that change this vehicle weapon.
+     *
+     * fromEmplacement: modifiers installed in the same emplacement as this weapon. all of their changes apply.
+     * attached: modifiers listed on the weapon itself, from a prebuilt vehicle. their damage is already part of the weapon's damage, so only their other changes apply.
+     * @return {{fromEmplacement: SWSEItem[], attached: SWSEItem[]}}
+     */
+    get weaponModifiers() {
+        return this.getCached("weaponModifiers", () => {
+            const weapon = this.item;
+            const parent = this.parent;
+            const modifiers = {fromEmplacement: [], attached: []};
+            if (!weapon || weapon.type !== "vehicleSystem" || !parent || !vehicleActorTypes.includes(parent.type) || weapon.isWeaponModifier) {
+                return modifiers;
+            }
+            const emplacement = weapon.system.equipped;
+            if (emplacement && emplacement !== "installed" && parent.emplacementItems) {
+                modifiers.fromEmplacement = parent.emplacementItems.filter(item => item.system.equipped === emplacement && item.isWeaponModifier);
+            }
+            modifiers.attached = (weapon.system.items || [])
+                .map(child => parent.items.get(child?._id))
+                .filter(child => !!child && child.isWeaponModifier && !child.system.equipped);
+            return modifiers;
+        })
+    }
+
+    /**
+     * sums numeric changes with the given key from weapon modifiers
+     * @param key {string}
+     * @param modifiers {SWSEItem[]}
+     * @return {{value: number, source: string}[]}
+     */
+    getWeaponModifierValues(key, modifiers) {
+        const values = [];
+        for (const modifier of modifiers) {
+            for (const change of modifier.changesIncludingLegacy.filter(change => change.key === key)) {
+                const value = toNumber(change.value);
+                if (value) {
+                    values.push({value, source: modifier.name});
+                }
+            }
+        }
+        return values;
+    }
+
     get attackRoll() {
         //let actor = this.actor;
         const weapon = this.item;
@@ -384,6 +429,15 @@ export class Attack {
             const isPilotWeapon = weapon.system.equipped === 'pilotInstalled' || `${weapon.position}`.toLowerCase() === 'pilot';
             if (isPilotWeapon && operator.system?.skills?.pilot?.trained) {
                 terms.push(...appendNumericTerm(2, "Trained Pilot Bonus"))
+            }
+
+            //a Battery's gunners aid the lead gunner (aidAnotherBonus), other modifiers can add toHitModifier changes
+            const {fromEmplacement, attached} = this.weaponModifiers;
+            const allModifiers = [...fromEmplacement, ...attached];
+            for (const key of ["aidAnotherBonus", "toHitModifier"]) {
+                for (const bonus of this.getWeaponModifierValues(key, allModifiers)) {
+                    terms.push(...appendNumericTerm(bonus.value, key === "aidAnotherBonus" ? `${bonus.source} (Aid Another)` : bonus.source));
+                }
             }
         }
 
@@ -492,6 +546,14 @@ export class Attack {
                 attributeKey: ["damage", "damageDie"],
                 reduce: "SUM"
             })
+            if (item.type === "vehicleSystem") {
+                //modifiers in the same emplacement (ex. Double +1d10, Quad +2d10) add their dice to the weapon's damage
+                const modifierDamage = this.weaponModifiers.fromEmplacement
+                    .flatMap(modifier => modifier.changesIncludingLegacy.filter(change => change.key === "damage" || change.key === "damageDie"))
+                    .map(change => `${change.value}`.trim())
+                    .filter(value => !!value);
+                damageDice = mergeVehicleWeaponDamage([damageDice, ...modifierDamage]);
+            }
             //let damageDie = damageDice[damageDice.length - 1];
             const {dice, additionalTerms} = getDiceTermsFromString(damageDice);
             if (additionalTerms) {
@@ -514,7 +576,8 @@ export class Attack {
             entity: item,
             attributeKey: "bonusDamage",
             reduce: "VALUES"
-        }).map(value => appendNumericTerm(value)).flat());
+        }).filter(value => !(item.type === "vehicleSystem" && isWeaponModifierSource(value)))
+            .map(value => appendNumericTerm(value)).flat());
 
         const parent = this.parent;
         if (parent && ["vehicle", "npc-vehicle"].includes(parent.type) && parent !== this.operator) {
@@ -748,6 +811,15 @@ export class Attack {
         }
         if ('Ion' === type || type.includes("Energy (Ion)") || type.includes("Ion")) {
             notes.push({href: "https://swse.fandom.com/wiki/Ion_Damage", value: "Ion Damage"})
+        }
+
+        for (const modifier of [...this.weaponModifiers.fromEmplacement, ...this.weaponModifiers.attached]) {
+            const name = (modifier.name || "").toLowerCase();
+            if (name === "battery") {
+                notes.push({value: "Battery: deals 1 extra die of damage for every 3 points the attack roll exceeds the target's Reflex Defense"})
+            } else if (name.startsWith("point")) {
+                notes.push({value: "Point-Defense: no penalty when attacking targets smaller than Colossal"})
+            }
         }
 
         if (!!provider && provider.name !== operator.name) {
@@ -1275,6 +1347,57 @@ export function getActor(actorId) {
  * @param dieString String
  * @returns {{additionalTerms: *[], dice: *[]}}
  */
+/**
+ * a bonusDamage change from a vehicle weapon modifier repeats its damage change, so it is skipped
+ * @param value
+ * @return {boolean}
+ */
+function isWeaponModifierSource(value) {
+    return WEAPON_MODIFIER_NAMES.includes(`${value?.sourceString || ""}`.toLowerCase().trim());
+}
+
+/**
+ * combines vehicle weapon damage so extra dice are multiplied with the weapon's dice.  ex. "5d10x2" and "+1d10" become "6d10x2"
+ * damage that can't be combined is joined unchanged.
+ * @param damageValues {string[]}
+ * @return {string}
+ */
+export function mergeVehicleWeaponDamage(damageValues) {
+    const values = damageValues.map(value => `${value ?? ""}`.replace(/\s/g, "")).filter(value => !!value);
+    if (values.length === 0) {
+        return "";
+    }
+    const dice = {};
+    let multiplier = 0;
+    let flat = 0;
+    for (const value of values) {
+        const tokens = value.match(/[+-]?[^+-]+/g) || [];
+        for (const token of tokens) {
+            const die = /^([+-]?)(\d*)d(\d+)(?:x(\d+))?$/.exec(token);
+            if (die) {
+                const count = (die[2] === "" ? 1 : parseInt(die[2])) * (die[1] === "-" ? -1 : 1);
+                dice[die[3]] = (dice[die[3]] || 0) + count;
+                if (die[4]) {
+                    multiplier = Math.max(multiplier, parseInt(die[4]));
+                }
+            } else if (/^[+-]?\d+$/.test(token)) {
+                flat += parseInt(token);
+            } else {
+                return values.map(value => value.replace(/^\+/, "")).join(" + ").replace(/\+ -/g, "- ");
+            }
+        }
+    }
+    const diceFaces = Object.keys(dice).filter(faces => dice[faces] > 0);
+    if (multiplier > 0 && diceFaces.length > 1) {
+        return values.map(value => value.replace(/^\+/, "")).join(" + ").replace(/\+ -/g, "- ");
+    }
+    let result = diceFaces.map(faces => `${dice[faces]}d${faces}${multiplier > 0 ? `x${multiplier}` : ""}`).join(" + ");
+    if (flat !== 0) {
+        result = result ? `${result} ${flat > 0 ? "+" : "-"} ${Math.abs(flat)}` : `${flat}`;
+    }
+    return result;
+}
+
 export function getDiceTermsFromString(dieString) {
     const additionalTerms = []
     const dice = [];

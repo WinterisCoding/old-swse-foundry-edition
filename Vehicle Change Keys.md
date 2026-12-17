@@ -106,6 +106,31 @@ These apply to weapon emplacements fired from the vehicle by a crew member or cr
 | `vehicleAttackBonus` | numeric | Adds to attack rolls made with the vehicle's weapons. |
 | `vehicleBonusDamage` | numeric | Adds to damage rolls made with the vehicle's weapons. |
 
+### Weapon modifiers (Battery, Double, Quad, Point-Defense)
+
+Weapon modifiers change the weapons they are installed with. They are not weapons themselves and don't make their own attacks.
+
+To use one, drag the weapon system into a pilot or gunner emplacement first. Then drag the modifier into the same emplacement. A modifier can't go into an empty emplacement, a new gunner position, or Installed Systems.
+
+An item is treated as a weapon modifier if it has an `itemMod` change set to `true`. It's also treated as one if it is a template with subtype Weapon Systems, or if it is named Battery, Double, Quad, Twin, or Point-Defense.
+
+A modifier affects every weapon in its emplacement:
+
+| Change on the modifier | Effect on the emplacement's weapons |
+|---|---|
+| `damage` / `damageDie` | Extra dice are added to the weapon's dice, before the multiplier. A 5d10x2 cannon with Double (+1d10) rolls 6d10x2. Quad (+2d10) adds 2 dice. |
+| `aidAnotherBonus` | Added to the attack roll. A Battery gives +2 for its gunners aiding the lead gunner. |
+| `toHitModifier` | Added to the attack roll. |
+
+Battery and Point-Defense also add a note to the attack:
+
+- **Battery:** the weapon deals 1 extra die of damage for every 3 points the attack roll beats the target's Reflex Defense. The GM applies this.
+- **Point-Defense:** the weapon takes no penalty when attacking targets smaller than Colossal.
+
+`bonusDamage` changes on a modifier are ignored for vehicle weapons. They repeat the modifier's `damage` change.
+
+Prebuilt vehicles list modifiers on the weapon itself, as in "Medium Turbolaser, Battery". That weapon's damage already includes the modifier's dice, so only the attack bonus and notes are added. Don't also add another Double or Quad to that weapon's emplacement.
+
 ---
 
 ## Vehicle summary fields

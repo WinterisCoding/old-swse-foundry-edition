@@ -1159,11 +1159,12 @@ const ALWAYS_INHERITABLE_TYPES = ["background", "destiny", "class", "forcePower"
 export function inheritableItems(actor, options={}) {
     let fn = () => {
         let possibleInheritableItems = actor.itemsWithTypes(CONDITIONALLY_INHERITABLE_TYPES);
-        let actualInheritable = equippedItems(actor);
+        //weapon modifiers only change the weapons in their emplacement, not the vehicle
+        let actualInheritable = equippedItems(actor).filter(item => !item.isWeaponModifier);
         actualInheritable.push(...actor.itemsWithTypes(ALWAYS_INHERITABLE_TYPES));
         if (vehicleActorTypes.includes(actor.type)) {
             //templates on a vehicle apply to the vehicle, unless they were applied to one of its items
-            actualInheritable.push(...actor.itemsWithTypes(["template"]).filter(item => !item.system.hasItemOwner));
+            actualInheritable.push(...actor.itemsWithTypes(["template"]).filter(item => !item.system.hasItemOwner && !item.isWeaponModifier));
         }
 
         possibleInheritableItems = possibleInheritableItems.filter(item => {
