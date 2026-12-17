@@ -36,7 +36,7 @@ import {
 } from "../../common/util.mjs";
 import {SWSERollWrapper} from "../../common/roll.mjs";
 import {SimpleCache} from "../../common/simple-cache.mjs";
-import {vehicleActorTypes, weaponGroup, WEAPON_MODIFIER_NAMES} from "../../common/constants.mjs";
+import {isWeaponModifierName, vehicleActorTypes, weaponGroup} from "../../common/constants.mjs";
 import {SWSE} from "../../common/config.mjs";
 import {RollModifier, RollModifierChoice} from "../../common/roll-modifier.mjs";
 import SWSETemplate from "../../template/SWSETemplate.mjs";
@@ -815,8 +815,8 @@ export class Attack {
 
         for (const modifier of [...this.weaponModifiers.fromEmplacement, ...this.weaponModifiers.attached]) {
             const name = (modifier.name || "").toLowerCase();
-            if (name === "battery") {
-                notes.push({value: "Battery: deals 1 extra die of damage for every 3 points the attack roll exceeds the target's Reflex Defense"})
+            if (name.startsWith("battery")) {
+                notes.push({value: `${modifier.name}: deals 1 extra die of damage for every 3 points the attack roll exceeds the target's Reflex Defense`})
             } else if (name.startsWith("point")) {
                 notes.push({value: "Point-Defense: no penalty when attacking targets smaller than Colossal"})
             }
@@ -1353,7 +1353,7 @@ export function getActor(actorId) {
  * @return {boolean}
  */
 function isWeaponModifierSource(value) {
-    return WEAPON_MODIFIER_NAMES.includes(`${value?.sourceString || ""}`.toLowerCase().trim());
+    return isWeaponModifierName(value?.sourceString);
 }
 
 /**

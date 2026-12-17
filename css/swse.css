@@ -1207,6 +1207,17 @@
   display: flex;
 }
 
+.swse .weapon-summary-header {
+  min-width: 0;
+  max-width: 65%;
+}
+
+.swse .weapon-summary-header .attack-notes {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .swse .ability-score {
   display: grid;
   grid-template-columns: repeat(5, 1fr);

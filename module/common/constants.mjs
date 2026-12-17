@@ -876,6 +876,15 @@ export const vehicleActorTypes = ["vehicle", "npc-vehicle"];
  * vehicle weapon modifiers that are known by name. items with an itemMod change are modifiers too.
  */
 export const WEAPON_MODIFIER_NAMES = ["battery", "double", "quad", "twin", "point-defense", "point defense", "cannon, double", "cannon, quad"];
+
+/**
+ * @param name {string}
+ * @return {boolean} true if the name is a vehicle weapon modifier, including numbered batteries like "Battery (3)"
+ */
+export function isWeaponModifierName(name) {
+    const normalized = `${name || ""}`.toLowerCase().trim();
+    return WEAPON_MODIFIER_NAMES.includes(normalized) || /^battery\s*\(\d+\)$/.test(normalized);
+}
 export const characterActorTypes = ["character", "npc"];
 
 export const crewQuality = {

@@ -5,7 +5,7 @@ import {
     toNumber,
     unique
 } from "../common/util.mjs";
-import {sizeArray, uniqueKey, WEAPON_MODIFIER_NAMES} from "../common/constants.mjs";
+import {isWeaponModifierName, sizeArray, uniqueKey} from "../common/constants.mjs";
 import {getInheritableAttribute} from "../attribute-helper.mjs";
 import {changeSize} from "../actor/size.mjs";
 import {SimpleCache} from "../common/simple-cache.mjs";
@@ -944,7 +944,7 @@ export class SWSEItem extends Item {
         if (this.type === "template" && (this.system.subtype || "").toLowerCase() === "weapon systems") {
             return true;
         }
-        return WEAPON_MODIFIER_NAMES.includes((this.name || "").toLowerCase().trim());
+        return isWeaponModifierName(this.name);
     }
     async handleDroppedItem(droppedItem, options = {}) {
         if(droppedItem.effectUuid && droppedItem.targetEffectUuid){

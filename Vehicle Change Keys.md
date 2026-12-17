@@ -112,7 +112,7 @@ Weapon modifiers change the weapons they are installed with. They are not weapon
 
 To use one, drag the weapon system into a pilot or gunner emplacement first. Then drag the modifier into the same emplacement. A modifier can't go into an empty emplacement, a new gunner position, or Installed Systems.
 
-An item is treated as a weapon modifier if it has an `itemMod` change set to `true`. It's also treated as one if it is a template with subtype Weapon Systems, or if it is named Battery, Double, Quad, Twin, or Point-Defense.
+An item is treated as a weapon modifier if it has an `itemMod` change set to `true`. It's also treated as one if it is a template with subtype Weapon Systems, or if it is named Battery, Battery (2) to Battery (7), Double, Quad, Twin, or Point-Defense.
 
 A modifier affects every weapon in its emplacement:
 
@@ -121,6 +121,20 @@ A modifier affects every weapon in its emplacement:
 | `damage` / `damageDie` | Extra dice are added to the weapon's dice, before the multiplier. A 5d10x2 cannon with Double (+1d10) rolls 6d10x2. Quad (+2d10) adds 2 dice. |
 | `aidAnotherBonus` | Added to the attack roll. A Battery gives +2 for its gunners aiding the lead gunner. |
 | `toHitModifier` | Added to the attack roll. |
+
+The Vehicle Systems compendium has numbered batteries for larger groups of linked weapons:
+
+| Item | Attack bonus |
+|---|---|
+| Battery | +2 |
+| Battery (2) | +4 |
+| Battery (3) | +6 |
+| Battery (4) | +8 |
+| Battery (5) | +10 |
+| Battery (6) | +12 |
+| Battery (7) | +14 |
+
+The plain Battery comes from your own world compendium. The numbered batteries are in the system's Vehicle Systems compendium. Their source files are in `pack-source/vehicle-systems`.
 
 Battery and Point-Defense also add a note to the attack:
 

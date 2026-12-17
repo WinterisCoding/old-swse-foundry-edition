@@ -67,3 +67,15 @@
   flex-direction: column;
   display: flex;
 }
+
+//the weapon column never takes more than 65% of the sheet, so the skills column next to it stays readable
+.weapon-summary-header {
+  min-width: 0;
+  max-width: 65%;
+
+  .attack-notes {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}

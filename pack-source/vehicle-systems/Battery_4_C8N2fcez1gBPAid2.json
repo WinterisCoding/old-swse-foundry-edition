@@ -1,0 +1,37 @@
+{
+  "_id": "C8N2fcez1gBPAid2",
+  "_key": "!items!C8N2fcez1gBPAid2",
+  "name": "Battery (4)",
+  "type": "vehicleSystem",
+  "img": "icons/svg/item-bag.svg",
+  "system": {
+    "prerequisite": {
+      "text": "Can only be added to a Weapon System",
+      "requirement": "Weapon Systems",
+      "type": "SUBTYPE"
+    },
+    "description": "<p>A Weapon Battery of 4 linked weapons. The battery's gunners aid the lead gunner, granting a +8 bonus on attack rolls. A Battery deals 1 extra die of damage for every 3 points the attack roll exceeds the target's Reflex Defense.</p><p>Add the weapon system to a weapon emplacement first, then drop this Battery into the same emplacement.</p>",
+    "textDescription": "A Weapon Battery of 4 linked weapons, granting a +8 bonus on attack rolls.",
+    "changes": [
+      {
+        "key": "itemMod",
+        "value": "true",
+        "mode": 2
+      },
+      {
+        "key": "aidAnotherBonus",
+        "value": "8",
+        "mode": 2
+      }
+    ],
+    "quantity": 1,
+    "cost": "0"
+  },
+  "effects": [],
+  "folder": null,
+  "flags": {},
+  "sort": 400000,
+  "ownership": {
+    "default": 0
+  }
+}
