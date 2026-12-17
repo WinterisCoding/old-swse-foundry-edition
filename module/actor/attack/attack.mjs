@@ -375,8 +375,14 @@ export class Attack {
             terms.push(...getFocusAttackBonuses(operator, weaponTypes));
         } else {
             terms.push(...appendNumericTerm(parent.system.attributes.int.mod, "Vehicle Computer Bonus"))
+            terms.push(...appendNumericTerm(getInheritableAttribute({
+                entity: parent,
+                attributeKey: "vehicleAttackBonus",
+                reduce: "SUM"
+            }), "Vehicle Attack Bonus"))
 
-            if (weapon.position === 'pilot' && operator.system.skills.pilot.trained) {
+            const isPilotWeapon = weapon.system.equipped === 'pilotInstalled' || `${weapon.position}`.toLowerCase() === 'pilot';
+            if (isPilotWeapon && operator.system?.skills?.pilot?.trained) {
                 terms.push(...appendNumericTerm(2, "Trained Pilot Bonus"))
             }
         }
@@ -510,6 +516,14 @@ export class Attack {
             reduce: "VALUES"
         }).map(value => appendNumericTerm(value)).flat());
 
+        const parent = this.parent;
+        if (parent && ["vehicle", "npc-vehicle"].includes(parent.type) && parent !== this.operator) {
+            terms.push(...appendNumericTerm(getInheritableAttribute({
+                entity: parent,
+                attributeKey: "vehicleBonusDamage",
+                reduce: "SUM"
+            }), "Vehicle Bonus Damage"));
+        }
 
         for (let mod of this.modifiers("damage")) {
             terms.push(...appendTerms(mod.value, mod.source))

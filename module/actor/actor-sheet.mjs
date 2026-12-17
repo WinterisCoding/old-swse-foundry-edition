@@ -1075,6 +1075,7 @@ export class SWSEActorSheet extends ActorSheet {
             const containerId = $(targetItemContainer).data("containerId");
             let itemId = data.itemId;
             let item = this.object.items.get(itemId);
+            const isWeaponSystem = (item?.system.subtype || "").toLowerCase() === "weapon systems";
 
             //This type does not allow weapon systems
             let equipTypes = ["equipped", "installed"];
@@ -1088,7 +1089,7 @@ export class SWSEActorSheet extends ActorSheet {
             if (unequipTypes.includes(containerId)) {
                 await this.object.unequipItem(itemId, ev);
             } else if (containerId === "new-gunner") {
-                if (item.system.subtype.toLowerCase() !== "weapon systems") {
+                if (!isWeaponSystem) {
                     this.onlyAllowsWeaponsDialog();
                     return;
                 }
@@ -1104,13 +1105,13 @@ export class SWSEActorSheet extends ActorSheet {
                 await this.object.equipItem(itemId, equipType, {event: ev, offerOverride: true});
 
             } else if (equipTypes.includes(containerId)) {
-                if (item.system.subtype.toLowerCase() === "weapon systems") {
+                if (isWeaponSystem) {
                     this.onlyAllowsWeaponsDialog(false);
                 } else {
                     await this.object.equipItem(itemId, containerId, {event: ev});
                 }
             } else if (weaponSystemOnlyTypes.includes(containerId)) {
-                if (item.system.subtype.toLowerCase() === "weapon systems") {
+                if (isWeaponSystem) {
                     await this.object.equipItem(itemId, containerId, {event: ev, offerOverride: true});
                 } else {
                     this.onlyAllowsWeaponsDialog();

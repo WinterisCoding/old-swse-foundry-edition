@@ -6,7 +6,7 @@
 
     <div class="type large labeled-input">
         <label for="type" class="text">Vehicle Type</label>
-        <input class="input" id="type" type="text" name="system.subType"  value="{{actor.system.subType}}" placeholder=""/>
+        <input class="input" id="type" type="text" name="system.subType" {{#if actor.system.vehicle.changeControlled.subType}}disabled title="Set by the Changes tab"{{/if}}  value="{{actor.system.subType}}" placeholder=""/>
     </div>
 
     <div class="captain medium labeled-input">
@@ -17,12 +17,12 @@
 
     <div class="crew medium labeled-input">
         <label for="crew" class="text">Crew</label>
-        <input class="input" id="crew" type="text" name="system.vehicle.crew" value="{{actor.system.vehicle.crew}}" placeholder=""/>
+        <input class="input" id="crew" type="text" name="system.vehicle.crew" {{#if actor.system.vehicle.changeControlled.crew}}disabled title="Set by the Changes tab"{{/if}} value="{{actor.system.vehicle.crew}}" placeholder=""/>
     </div>
 
     <div class="passengers medium labeled-input">
         <label for="passengers" class="text">Passengers</label>
-        <input class="input" id="passengers" type="text" name="system.vehicle.passengers" value="{{actor.system.vehicle.passengers}}" placeholder=""/>
+        <input class="input" id="passengers" type="text" name="system.vehicle.passengers" {{#if actor.system.vehicle.changeControlled.passengers}}disabled title="Set by the Changes tab"{{/if}} value="{{actor.system.vehicle.passengers}}" placeholder=""/>
     </div>
 
     <div class="size medium flex-row">
@@ -45,19 +45,19 @@
         <div class="divider"></div>
         <div class="labeled-input">
             <label for="cargoCapacity" class="text">Capacity</label>
-            <input class="right-input" id="cargoCapacity" type="text" name="system.vehicle.cargoCapacity.capacity"
+            <input class="right-input" id="cargoCapacity" type="text" name="system.vehicle.cargoCapacity.capacity" {{#if actor.system.vehicle.changeControlled.cargoCapacity_capacity}}disabled title="Set by the Changes tab"{{/if}}
                    value="{{actor.system.vehicle.cargoCapacity.capacity}}" placeholder=""/>
         </div>
     </div>
 
     <div class="consumables medium labeled-input">
         <label for="consumables" class="text">Consumables</label>
-        <input class="input" id="consumables" type="text"  name="system.vehicle.cargoCapacity.consumables" value="{{actor.system.vehicle.consumables}}" placeholder=""/>
+        <input class="input" id="consumables" type="text"  name="system.vehicle.consumables" {{#if actor.system.vehicle.changeControlled.consumables}}disabled title="Set by the Changes tab"{{/if}} value="{{actor.system.vehicle.consumables}}" placeholder=""/>
     </div>
 
     <div class="cost medium labeled-input">
         <label for="cost" class="text">Cost</label>
-        <input class="input" id="cost" type="text" name="system.vehicle.cost" value="{{actor.system.vehicle.cost}}" placeholder=""/>
+        <input class="input" id="cost" type="text" name="system.vehicle.cost" {{#if actor.system.vehicle.changeControlled.cost}}disabled title="Set by the Changes tab"{{/if}} value="{{actor.system.vehicle.cost}}" placeholder=""/>
     </div>
 
 
@@ -97,7 +97,7 @@
     <div class="maxVelocity medium">
         <div class="labeled-input">
             <label for="maxVelocity" class="text">Maximum Velocity</label>
-            <input class="input" id="maxVelocity" type="text" name="system.vehicle.maximumVelocity" value="{{actor.system.vehicle.maximumVelocity}}" placeholder=""/>
+            <input class="input" id="maxVelocity" type="text" name="system.vehicle.maximumVelocity" {{#if actor.system.vehicle.changeControlled.maximumVelocity}}disabled title="Set by the Changes tab"{{/if}} value="{{actor.system.vehicle.maximumVelocity}}" placeholder=""/>
             <div class="control-0">km/h</div>
         </div>
     </div>
@@ -112,14 +112,14 @@
                 <label for="characterScale" class="text">Character Scale</label>
                 <input class="left-input" id="characterScale" type="text"
                        value="{{actor.system.vehicle.fightingSpace.characterScale}}"
-                       name="system.vehicle.fightingSpace.characterScale" placeholder="" />
+                       name="system.vehicle.fightingSpace.characterScale" {{#if actor.system.vehicle.changeControlled.fightingSpace_characterScale}}disabled title="Set by the Changes tab"{{/if}} placeholder="" />
             </div>
             <div class="divider"></div>
             <div class="labeled-input">
                 <label for="starshipScale" class="text">Starship Scale</label>
                 <input class="right-input" id="starshipScale" type="text"
                        value="{{actor.system.vehicle.fightingSpace.starshipScale}}"
-                       name="system.vehicle.fightingSpace.starshipScale" placeholder="" />
+                       name="system.vehicle.fightingSpace.starshipScale" {{#if actor.system.vehicle.changeControlled.fightingSpace_starshipScale}}disabled title="Set by the Changes tab"{{/if}} placeholder="" />
             </div>
         </div>
     </div>
@@ -131,12 +131,12 @@
         <div class="flex-row">
             <div class="labeled-input">
                 <label for="speedVehicle" class="text">Starship Scale</label>
-                <input class="left-input" id="speedVehicle" type="text" name="system.vehicle.speed.starshipScale" value="{{actor.system.vehicle.speed.starshipScale}}"
+                <input class="left-input" id="speedVehicle" type="text" name="system.vehicle.speed.starshipScale" {{#if actor.system.vehicle.changeControlled.speed_starshipScale}}disabled title="Set by the Changes tab"{{/if}} value="{{actor.system.vehicle.speed.starshipScale}}"
                        placeholder=""/>
             </div>
             <div class="labeled-input">
                 <label for="speedCharacter" class="text">Character Scale</label>
-                <input class="right-input" id="speedCharacter" type="text" name="system.vehicle.speed.characterScale" value="{{actor.system.vehicle.speed.characterScale}}"
+                <input class="right-input" id="speedCharacter" type="text" name="system.vehicle.speed.characterScale" {{#if actor.system.vehicle.changeControlled.speed_characterScale}}disabled title="Set by the Changes tab"{{/if}} value="{{actor.system.vehicle.speed.characterScale}}"
                        placeholder=""/>
             </div>
         </div>

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import {SWSE} from "./config.mjs";
-import {dieSize_vanilla, dieType} from "./constants.mjs";
+import {dieSize_vanilla, dieType, vehicleActorTypes} from "./constants.mjs";
 import {SWSEActor} from "../actor/actor.mjs";
 import {SWSEItem} from "../item/item.mjs";
 import {meetsPrerequisites} from "../prerequisite.mjs";
@@ -1161,6 +1161,10 @@ export function inheritableItems(actor, options={}) {
         let possibleInheritableItems = actor.itemsWithTypes(CONDITIONALLY_INHERITABLE_TYPES);
         let actualInheritable = equippedItems(actor);
         actualInheritable.push(...actor.itemsWithTypes(ALWAYS_INHERITABLE_TYPES));
+        if (vehicleActorTypes.includes(actor.type)) {
+            //templates on a vehicle apply to the vehicle, unless they were applied to one of its items
+            actualInheritable.push(...actor.itemsWithTypes(["template"]).filter(item => !item.system.hasItemOwner));
+        }
 
         possibleInheritableItems = possibleInheritableItems.filter(item => {
             if(!item.system.prerequisite){

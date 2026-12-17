@@ -47,6 +47,16 @@ export function resolveHealth(actor) {
     health.value = Array.isArray(actor.system.health.value) ? actor.system.health.value[0] : actor.system.health.value;
     health.other = other;
     health.max = actor.system.health.override ? actor.system.health.override : resolveValueArray(healthBonuses, actor);
+
+    //bonusHitPoints is added even when max hit points are overridden (ex. by a vehicle base type)
+    let bonusHitPoints = getInheritableAttribute({
+        entity: actor,
+        attributeKey: 'bonusHitPoints',
+        reduce: "SUM"
+    });
+    if (bonusHitPoints) {
+        health.max = resolveValueArray([health.max, bonusHitPoints], actor);
+    }
     health.multipliers = multipliers;
     health.override = actor.system.health.override;
     return health;

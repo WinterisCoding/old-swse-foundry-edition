@@ -27,6 +27,15 @@ export function generateAttributes(actor, options={}) {
         attribute.skip = (key === "con" && actor.isDroid) || (["con", "cha", "wis"].includes(key) && ["vehicle", "npc-vehicle"].includes(actor.type))
         if(attribute.skip){
             attribute.total = 10
+        } else if(attributeGenType === 'Manual' && ["vehicle", "npc-vehicle"].includes(actor.type)){
+            //vehicle scores come from their base type, but changes can still adjust them
+            attribute.bonus = getInheritableAttribute({
+                entity: actor,
+                attributeKey: `${longKey}Bonus`,
+                reduce: "SUM",
+                embeddedItemOverride
+            });
+            attribute.total = resolveValueArray([attribute.manual || 10, attribute.bonus], actor);
         } else if(attributeGenType === 'Manual'){
             attribute.total = attribute.manual || 10;
         } else {

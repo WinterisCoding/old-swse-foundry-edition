@@ -27,7 +27,8 @@ import {
     crewSlotResolution,
     KNOWN_WEIRD_UNITS,
     sizeArray,
-    skills
+    skills,
+    vehicleActorTypes
 } from "../common/constants.mjs";
 import {getActorFromId} from "../swse.mjs";
 import {getInheritableAttribute, getResolvedSize} from "../attribute-helper.mjs";
@@ -547,10 +548,21 @@ export class SWSEActor extends Actor {
             });
 
             let slotCount = {};
+            //gunner stations use the same numbers as their weapon emplacements (gunnerInstalled<number>) so crew and weapons line up
+            const usedGunnerSlots = this.gunnerPositions.map(gunnerPosition => gunnerPosition.numericId);
+            const remainingGunnerSlots = [...usedGunnerSlots];
 
             slots.forEach(position => {
-                const numericSlot = slotCount[position] || 0;
-                slotCount[position] = numericSlot + 1;
+                let numericSlot;
+                if (position === "Gunner" && remainingGunnerSlots.length > 0) {
+                    numericSlot = remainingGunnerSlots.shift();
+                } else {
+                    numericSlot = slotCount[position] || 0;
+                    while (position === "Gunner" && usedGunnerSlots.includes(numericSlot)) {
+                        numericSlot++;
+                    }
+                    slotCount[position] = numericSlot + 1;
+                }
                 let slotId = `${position}${numericSlot}`
 
 
@@ -607,7 +619,8 @@ export class SWSEActor extends Actor {
     }
 
     getRollData() {
-        this.system.initiative = this.skill.skills.find(skill => skill.key === 'initiative')?.value || 0;
+        const initiativeKey = vehicleActorTypes.includes(this.type) ? 'initiative (pilot)' : 'initiative';
+        this.system.initiative = this.skill.skills.find(skill => skill.key === initiativeKey)?.value || 0;
         let health = this.health
         return super.getRollData();
     }
@@ -746,7 +759,70 @@ export class SWSEActor extends Actor {
      * @private
      */
     _prepareVehicleData(system) {
+        system.vehicle = system.vehicle || {};
+        system.vehicle.changeControlled = {};
 
+        //these keys set a summary value when they are on the vehicle's Changes tab or an active mode.
+        //installed items are skipped because their copies of keys like cost describe the item, not the vehicle.
+        const summaryChanges = [
+            {key: "vehicleSubType", path: "subType", root: system},
+            {key: "crew", path: "crew"},
+            {key: "passengers", path: "passengers"},
+            {key: "cargoCapacity", path: "cargoCapacity.capacity"},
+            {key: "consumables", path: "consumables"},
+            {key: "cost", path: "cost"},
+            {key: "maximumVelocity", path: "maximumVelocity"},
+            {key: "speedStarshipScale", path: "speed.starshipScale"},
+            {key: "speedCharacterScale", path: "speed.characterScale"},
+            {key: "vehicleFightingSpace", path: "fightingSpace.starshipScale"},
+            {key: "characterFightingSpace", path: "fightingSpace.characterScale"}
+        ];
+
+        for (const summaryChange of summaryChanges) {
+            const changes = getInheritableAttribute({
+                entity: this,
+                attributeKey: summaryChange.key,
+                itemFilter: () => false
+            });
+            if (changes.length === 0) {
+                continue;
+            }
+            foundry.utils.setProperty(summaryChange.root || system.vehicle, summaryChange.path, changes[changes.length - 1].value);
+            system.vehicle.changeControlled[summaryChange.path.replace(".", "_")] = true;
+        }
+
+        //these keys add to a summary value and can come from anything on the vehicle
+        const summaryBonuses = [
+            {key: "speedStarshipScaleBonus", path: "speed.starshipScale"},
+            {key: "speedCharacterScaleBonus", path: "speed.characterScale"}
+        ];
+
+        for (const summaryBonus of summaryBonuses) {
+            const bonus = getInheritableAttribute({
+                entity: this,
+                attributeKey: summaryBonus.key,
+                reduce: "SUM"
+            });
+            if (!bonus) {
+                continue;
+            }
+            const current = foundry.utils.getProperty(system.vehicle, summaryBonus.path);
+            foundry.utils.setProperty(system.vehicle, summaryBonus.path, toNumber(current) + toNumber(bonus));
+            system.vehicle.changeControlled[summaryBonus.path.replace(".", "_")] = true;
+        }
+
+        //crewQuality changes only fill in the crew quality when none has been picked on the sheet
+        system.crewQuality = system.crewQuality || {};
+        if (!system.crewQuality.quality || system.crewQuality.quality === "-") {
+            const quality = getInheritableAttribute({
+                entity: this,
+                attributeKey: "crewQuality",
+                reduce: "FIRST"
+            });
+            if (quality) {
+                system.crewQuality.quality = `${quality}`.titleCase();
+            }
+        }
     }
 
     /**
@@ -1003,6 +1079,12 @@ export class SWSEActor extends Actor {
         })
     }
 
+    get templates() {
+        return this.getCached("templates", () => {
+            return this.itemTypes['template'].filter(item => !item.system.hasItemOwner);
+        })
+    }
+
     get installed() {
         return this.getCached("installed", () => {
             return this.itemTypes['vehicleSystem'].filter(item => item.system.equipped === 'installed');
@@ -1025,7 +1107,7 @@ export class SWSEActor extends Actor {
                 .map(e => {
                     return {
                         id: e,
-                        numericId: toNumber(e.substring(15)),
+                        numericId: toNumber(e.substring(15)) || 0,
                         installed: items.filter(item => item.system.equipped === e)
                     };
                 });
@@ -1034,7 +1116,8 @@ export class SWSEActor extends Actor {
     }
 
     get cargo() {
-        return this.inventoryItems
+        //vehicle systems are listed on the Systems tab, not as cargo
+        return this.inventoryItems.filter(item => item.type !== "vehicleSystem")
     }
 
     get species() {
@@ -1310,6 +1393,9 @@ export class SWSEActor extends Actor {
     }
 
     crewman(position, slot) {
+        if (!position) {
+            return SWSEActor.getCrewByQuality(this.system.crewQuality?.quality);
+        }
 
         if (position.startsWith("Gunner") && position !== "Gunner") {
             slot = toNumber(position.slice(6, position.length))
@@ -1326,9 +1412,11 @@ export class SWSEActor extends Actor {
                 return this._crewman("Engineer", "Astromech Droid");
             case "Astromech Droid":
                 return this._crewman("Astromech Droid");
+            //stations are saved as "System Operator", older links may use "Systems Operator"
+            case "System Operator":
             case "Systems Operator":
             case "SystemsOperator":
-                return this._crewman("Systems Operator", "Astromech Droid");
+                return this._crewman("System Operator", "Systems Operator", "Astromech Droid");
             case "Gunner":
                 return this.gunner(slot)
         }
@@ -3104,7 +3192,7 @@ export class SWSEActor extends Actor {
                         override: {
                             icon: '<i class="fas fa-check"></i>',
                             label: 'Override',
-                            callback: () => this.resolveUpdate(itemId, equipType, slot, position)
+                            callback: () => this.resolveUpdate(item, equipType, slot, position)
                         }
                     }
                 }).render(true);
@@ -3115,7 +3203,7 @@ export class SWSEActor extends Actor {
             if (meetsPrereqs.doesFail) {
                 new Dialog({
                     title: "You Don't Meet the Prerequisites!",
-                    content: `You do not meet the prerequisites for equipping ${item.system.finalName}:<br/> ${formatPrerequisites(meetsPrereqs.failureList)}`,
+                    content: `You do not meet the prerequisites for equipping ${item.finalName}:<br/> ${formatPrerequisites(meetsPrereqs.failureList)}`,
                     buttons: {
                         ok: {
                             icon: '<i class="fas fa-check"></i>',

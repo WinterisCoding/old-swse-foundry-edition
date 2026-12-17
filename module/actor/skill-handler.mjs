@@ -7,7 +7,8 @@ import {
     HEAVY_LOAD_SKILLS,
     NEW_LINE,
     skillDetails,
-    skills
+    skills,
+    vehicleActorTypes
 } from "../common/constants.mjs";
 import {DEFAULT_SKILL} from "../common/classDefaults.mjs";
 
@@ -198,6 +199,26 @@ export function generateSkills(actor, options = {}) {
         skillFocus = getSkillFocus(actor.characterLevel);
     }
 
+    //vehicles use manual sheets, but still read skill changes from their Changes tab, items and modes
+    const isVehicle = vehicleActorTypes.includes(actor.type);
+    let vehicleSkillChanges;
+    if (isVehicle) {
+        vehicleSkillChanges = {
+            //SKIP_SIZE leaves out the size trait's scalable skill modifiers (ex. stealth), vehicle skills don't use size modifiers
+            skillBonuses: getInheritableAttribute({
+                entity: actor,
+                attributeKey: "skillBonus",
+                reduce: "VALUES",
+                flags: ["SKIP_SIZE"]
+            }),
+            initiativeBonus: getInheritableAttribute({
+                entity: actor,
+                attributeKey: "initiativeBonus",
+                reduce: "SUM"
+            })
+        };
+    }
+
 
     const skillMap = new Map();
 
@@ -323,6 +344,9 @@ export function generateSkills(actor, options = {}) {
             });
             bonuses.push({value: skill.manualFocusBonus, description: `Focus Bonus: ${skill.manualFocusBonus}`});
             bonuses.push({value: skill.manualArmorBonus, description: `Armor Penalty: ${skill.manualArmorBonus}`});
+            if (isVehicle) {
+                bonuses.push(...getVehicleChangeSkillBonuses(key, skill, vehicleSkillChanges));
+            }
         }
         let nonZeroBonuses = bonuses.filter(bonus => !!bonus.value && bonus.value !== 0);
         configureSkill(skill, nonZeroBonuses, actor, resSkill, skillAttributeMod);
@@ -456,6 +480,34 @@ function getSkillFocus(characterLevel) {
         skillFocus = Math.floor( characterLevel/2);
     }
     return skillFocus;
+}
+
+/**
+ * resolves the bonuses a vehicle's changes apply to one of its station skills (ex. "pilot (pilot)").
+ * skillBonus targets can be the full skill ("pilot (pilot)"), the skill without its station ("pilot"),
+ * the skill's attribute ("dex") or "all"
+ *
+ * @param key {string} the vehicle skill key
+ * @param skill {object}
+ * @param vehicleSkillChanges {{skillBonuses: string[], initiativeBonus: number}}
+ * @return {[]}
+ */
+function getVehicleChangeSkillBonuses(key, skill, vehicleSkillChanges) {
+    const bonuses = [];
+    const baseSkill = key.replace(/\s*\([^()]*\)$/, "").trim();
+
+    const rawSkillBonuses = vehicleSkillChanges.skillBonuses.map(bonus => `${bonus}`).filter(bonus => {
+        const target = bonus.split(":")[0].toLowerCase().trim();
+        return target === key || target === baseSkill || target === "all" || standardizedAttribute(target) === standardizedAttribute(skill.attribute)
+    })
+    const changeBonus = resolveBonusesAndHandleModifiers(rawSkillBonuses).reduce((prev, curr) => prev + toNumber(curr), 0);
+    bonuses.push({value: changeBonus, description: `Skill Bonus (Changes): ${changeBonus}`})
+
+    if (baseSkill === "initiative") {
+        const initiativeBonus = vehicleSkillChanges.initiativeBonus;
+        bonuses.push({value: initiativeBonus, description: `Initiative Bonus: ${initiativeBonus}`})
+    }
+    return bonuses;
 }
 
 function getVehicleSkillBonuses(key, actor, shipModifier, applicableReRolls) {

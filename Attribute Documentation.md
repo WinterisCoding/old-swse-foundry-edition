@@ -240,3 +240,8 @@ poison
 rend
 skillReRoll
 applyEquipmentFortitudeBonusTo
+bonusHitPoints
+speedStarshipScaleBonus
+speedCharacterScaleBonus
+
+See "Vehicle Change Keys.md" for the keys that work on vehicles and how to use them.
